@@ -1,6 +1,6 @@
 # Ashen Crown Online: test build for Windows
 
-[**Download the installer**](https://github.com/sinaiavi-git/ashen-crown-online-download/releases/latest/download/Ashen-Crown-Online-Setup.exe) (about 224 MB, 64-bit Windows 10 or 11)
+[**Download the installer**](https://github.com/sinaiavi-git/ashen-crown-online-download/releases/latest/download/Ashen-Crown-Online-Setup.exe) (about 450 MB, 64-bit Windows 10 or 11)
 
 1. Run the installer. It is not code-signed, so Windows may show a blue SmartScreen window: choose **More info**, then **Run anyway**.
 2. Open the game and press **Play online** to join the shared world, or **Play offline** to play alone. Offline progress comes along the next time you play online.

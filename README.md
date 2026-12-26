@@ -27,6 +27,6 @@ Run the installer. If a blue window appears, choose **More info**, then **Run an
 4. Choose **Open Anyway** once more. From now on the game opens with a double-click.
 
 ---
-The game updates itself each time it opens.
+The game updates itself each time it opens. [Player rules and privacy](PRIVACY.md)
 
 Controls: click to move and attack, right-click to cast, 1-5 for skills, Q/W for potions, J for missions, H for Auto-Hunt, O for settings. Full screen: F11, on a Mac Control+Command+F.

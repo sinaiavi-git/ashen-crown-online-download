@@ -1,0 +1,40 @@
+# Makes the Linux and Mac versions of a release out of its Windows installer, starts them on real machines, and adds them to the release.
+# tools/release.js in the game starts this while the release is still a draft, and publishes only when all of it has worked.
+name: Linux and Mac
+run-name: Linux and Mac ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Release, for example v0.18.0", required: true }
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag }}" }
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: cd build && npm ci --no-audit --no-fund
+      - run: gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
+      - run: node build/build.mjs Ashen-Crown-Online-Setup.exe
+      - name: Start it
+        run: cp build/app-test.mjs work/game/ && mkdir -p work/game/tools && mv work/game/app-test.mjs work/game/tools/ && xvfb-run -a -s "-screen 0 1600x900x24" env ARGS=--no-sandbox node work/game/tools/app-test.mjs "$PWD/dist/linux-unpacked/ashen-crown-online" shots
+      - run: gh release upload "$TAG" --clobber dist/Ashen-Crown-Online-Linux.AppImage dist/latest-linux.yml
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: command -v 7zz || command -v 7z || brew install sevenzip
+      - run: cd build && npm ci --no-audit --no-fund
+      - run: gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
+      - run: node build/build.mjs Ashen-Crown-Online-Setup.exe
+      - name: Start it
+        run: |
+          APP="$PWD/dist/mac-universal/Ashen Crown Online.app"; codesign --verify --deep --strict "$APP"
+          mkdir -p work/game/tools && cp build/app-test.mjs work/game/tools/ && node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots
+      - run: gh release upload "$TAG" --clobber dist/Ashen-Crown-Online-Mac.dmg dist/Ashen-Crown-Online-Mac.zip dist/Ashen-Crown-Online-Mac.zip.blockmap dist/latest-mac.yml

@@ -1,0 +1,1 @@
+{ "name": "ashen-crown-builds", "private": true, "dependencies": { "@electron/asar": "^3.4.1", "electron-builder": "26.18.0", "socket.io-client": "4.8.1" } }

@@ -44,7 +44,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: mac, path: mac, retention-days: 3, compression-level: 0 }
       - if: inputs.built != ''
-        run: gh run download "$BUILT" -n mac -D mac && grep -q "version: ${TAG#v}$" mac/latest-mac.yml
+        run: |
+          gh run download "$BUILT" -n mac -D mac && grep -q "version: ${TAG#v}$" mac/latest-mac.yml
       - name: Start it
         run: |
           mkdir -p app work/game/tools && ditto -x -k mac/Ashen-Crown-Online-Mac.zip app && cp build/app-test.mjs work/game/tools/

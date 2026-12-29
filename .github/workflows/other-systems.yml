@@ -36,6 +36,7 @@ jobs:
       - run: gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
       - run: node build/build.mjs Ashen-Crown-Online-Setup.exe
       - name: Start it
+        env: { LIMIT: 600, ARGS: "${{ contains(inputs.mac, 'intel') && '--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist' || '' }}" } # GitHub's Intel Macs have no graphics card
         run: |
           APP="$PWD/dist/mac-universal/Ashen Crown Online.app"; codesign --verify --deep --strict --all-architectures "$APP"; lipo -archs "$APP/Contents/MacOS/Ashen Crown Online"
           mkdir -p work/game/tools && cp build/app-test.mjs work/game/tools/ && node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots

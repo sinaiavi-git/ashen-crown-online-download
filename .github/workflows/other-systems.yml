@@ -7,7 +7,8 @@ on:
     inputs:
       tag: { description: "Release, for example v0.18.0", required: true }
       mac: { description: "Only the Mac version, on this kind of machine, for example macos-26-intel, when GitHub has no other free", default: "" }
-permissions: { contents: write }
+      built: { description: "With mac: the number of an earlier run whose finished Mac version is only started again and added to the release", default: "" }
+permissions: { contents: write, actions: read }
 env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag }}" }
 jobs:
   linux:
@@ -26,18 +27,30 @@ jobs:
       - run: gh release upload "$TAG" --clobber dist/Ashen-Crown-Online-Linux.AppImage dist/latest-linux.yml
   mac:
     runs-on: ${{ inputs.mac || 'macos-26' }} # the app is made for both kinds of Mac on either
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env: { BUILT: "${{ inputs.built }}", INTEL: "${{ contains(inputs.mac, 'intel') && 'yes' || '' }}" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: command -v 7zz || command -v 7z || brew install sevenzip
-      - run: cd build && npm ci --no-audit --no-fund
-      - run: gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
-      - run: node build/build.mjs Ashen-Crown-Online-Setup.exe
-      - name: Start it
-        env: { LIMIT: 600, ARGS: "${{ contains(inputs.mac, 'intel') && '--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist' || '' }}" } # GitHub's Intel Macs have no graphics card
+      - if: inputs.built == ''
         run: |
-          APP="$PWD/dist/mac-universal/Ashen Crown Online.app"; codesign --verify --deep --strict --all-architectures "$APP"; lipo -archs "$APP/Contents/MacOS/Ashen Crown Online"
-          mkdir -p work/game/tools && cp build/app-test.mjs work/game/tools/ && node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots
-      - run: gh release upload "$TAG" --clobber dist/Ashen-Crown-Online-Mac.dmg dist/Ashen-Crown-Online-Mac.zip dist/Ashen-Crown-Online-Mac.zip.blockmap dist/latest-mac.yml
+          command -v 7zz || command -v 7z || brew install sevenzip
+          (cd build && npm ci --no-audit --no-fund)
+          gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
+          node build/build.mjs Ashen-Crown-Online-Setup.exe
+          mkdir mac && mv dist/Ashen-Crown-Online-Mac.dmg dist/Ashen-Crown-Online-Mac.zip dist/Ashen-Crown-Online-Mac.zip.blockmap dist/latest-mac.yml mac/
+      - if: inputs.built == ''
+        uses: actions/upload-artifact@v4
+        with: { name: mac, path: mac, retention-days: 3, compression-level: 0 }
+      - if: inputs.built != ''
+        run: gh run download "$BUILT" -n mac -D mac && grep -q "version: ${TAG#v}$" mac/latest-mac.yml
+      - name: Start it
+        run: |
+          mkdir -p app work/game/tools && ditto -x -k mac/Ashen-Crown-Online-Mac.zip app && cp build/app-test.mjs work/game/tools/
+          APP="$PWD/app/Ashen Crown Online.app"; codesign --verify --deep --strict --all-architectures "$APP"; lipo -archs "$APP/Contents/MacOS/Ashen Crown Online"
+          play() { echo "== $1"; ARGS="$1" LIMIT=600 node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots; }
+          if [ -z "$INTEL" ]; then play ""; else # GitHub's Intel Macs have no graphics card: software graphics, in the ways that can work there
+            S="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"; play "$S --disable-gpu-sandbox" || play "$S --no-sandbox --in-process-gpu" || play "--use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --ignore-gpu-blocklist --no-sandbox"
+          fi
+      - run: gh release upload "$TAG" --clobber mac/Ashen-Crown-Online-Mac.dmg mac/Ashen-Crown-Online-Mac.zip mac/Ashen-Crown-Online-Mac.zip.blockmap mac/latest-mac.yml

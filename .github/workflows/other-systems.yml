@@ -6,10 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: "Release, for example v0.18.0", required: true }
+      mac: { description: "Only the Mac version, on this kind of machine, for example macos-26-intel, when GitHub has no other free", default: "" }
 permissions: { contents: write }
 env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag }}" }
 jobs:
   linux:
+    if: inputs.mac == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -23,7 +25,7 @@ jobs:
         run: cp build/app-test.mjs work/game/ && mkdir -p work/game/tools && mv work/game/app-test.mjs work/game/tools/ && xvfb-run -a -s "-screen 0 1600x900x24" env ARGS=--no-sandbox node work/game/tools/app-test.mjs "$PWD/dist/linux-unpacked/ashen-crown-online" shots
       - run: gh release upload "$TAG" --clobber dist/Ashen-Crown-Online-Linux.AppImage dist/latest-linux.yml
   mac:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }} # the app is made for both kinds of Mac on either
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -35,6 +37,6 @@ jobs:
       - run: node build/build.mjs Ashen-Crown-Online-Setup.exe
       - name: Start it
         run: |
-          APP="$PWD/dist/mac-universal/Ashen Crown Online.app"; codesign --verify --deep --strict "$APP"
+          APP="$PWD/dist/mac-universal/Ashen Crown Online.app"; codesign --verify --deep --strict --all-architectures "$APP"; lipo -archs "$APP/Contents/MacOS/Ashen Crown Online"
           mkdir -p work/game/tools && cp build/app-test.mjs work/game/tools/ && node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots
       - run: gh release upload "$TAG" --clobber dist/Ashen-Crown-Online-Mac.dmg dist/Ashen-Crown-Online-Mac.zip dist/Ashen-Crown-Online-Mac.zip.blockmap dist/latest-mac.yml

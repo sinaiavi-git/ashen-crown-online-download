@@ -14,6 +14,12 @@ else if (!process.env.WORLD) {
   realm = spawn(process.execPath, [path.join(root, 'server.js')], { env: { ...process.env, REALM: '1', PORT: String(PORT), HOST: '127.0.0.1', SAVE_DIR: path.join(tmp, 'world', 'saves') }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((r) => realm.stdout.on('data', (b) => String(b).includes('listening') && r()));
 }
+/* a build without all its modules would open an error window on somebody's screen: it is never started */
+const asar = [path.join(path.dirname(exe), 'resources'), path.join(path.dirname(exe), '..', 'Resources')].map((d) => path.join(d, 'app.asar')).find((f) => fs.existsSync(f));
+if (asar) {
+  const fd = fs.openSync(asar, 'r'), b = Buffer.alloc(16); fs.readSync(fd, b, 0, 16, 0); const h = Buffer.alloc(b.readUInt32LE(12)); fs.readSync(fd, h, 0, h.length, 16); fs.closeSync(fd);
+  const inside = JSON.parse(h.toString('utf8')).files.node_modules?.files || {}, missing = ['express', 'body-parser', 'debug', 'ms', 'electron-updater', 'builder-util-runtime', 'fs-extra', 'js-yaml'].filter((m) => !inside[m]); if (missing.length) fail(`this build is not complete, so it was not started: ${missing.join(', ')}`);
+}
 game = spawn(exe, [`--remote-debugging-port=${CDP}`, ...(process.env.ARGS || '').split(' ').filter(Boolean)], { env: { ...process.env, ACO_REALM: process.env.WORLD || `http://127.0.0.1:${PORT}`, ACO_DATA: path.join(tmp, 'game') }, stdio: ['ignore', 'inherit', 'inherit'] });
 let gone = null; game.on('exit', (c, s) => { gone = `${c ?? s}`; });
 /* one page over the DevTools protocol */
@@ -28,7 +34,9 @@ const click = (sel) => get(`document.querySelector(${JSON.stringify(sel)}).click
 for (const d of ['Runtime', 'Log', 'Page']) await cdp(`${d}.enable`);
 
 await until(`document.querySelector('#online') && !document.querySelector('#online').disabled`, 60, 'start screen'); say(await get(`document.querySelector('#version').textContent + ' ' + navigator.platform + ' ' + document.querySelector('#msg').textContent`)); await shot('1-start');
+await click('#langs [lang=he]'); await until(`document.documentElement.dir === 'rtl' && document.querySelector('#quit').textContent !== 'Quit'`, 5, 'the start screen in Hebrew'); await shot('1-start-hebrew');
 await click('#online'); await until(`document.querySelector('#form-account') && window.__aco`, 60, 'the game page, through the connection to the world');
+await until(`document.documentElement.dir === 'rtl'`, 20, 'the game took the language of the start screen'); await click('.langs [data-lang=en]'); await until(`document.documentElement.dir === 'ltr'`, 5, 'and back to English');
 say('graphics:', await get(`(() => { const g = document.createElement('canvas').getContext('webgl2'); const x = g?.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'none'; })()`), '| fonts:', await get(`document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').length)`), '| ogg:', await get(`new Audio().canPlayType('audio/ogg; codecs=vorbis')`));
 if (process.env.QUALITY) { await get(`localStorage.setItem('aco.settings', JSON.stringify({ quality: '${process.env.QUALITY}', weather: false })); location.reload()`); await wait(1500); }
 await until(`window.__aco?.renderer?.assetsLoaded`, 120, 'models loaded'); await shot('2-title');
@@ -44,6 +52,6 @@ const where = () => get(`document.querySelector('#minimap .coords').textContent`
 for (let i = 0; i < 6 && (await where()) === before; i++) { const p = { x: at[0] * (i % 2 ? 0.62 : 0.4), y: at[1] * 0.45, button: 'left', clickCount: 1 }; await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...p, button: 'none' }); await wait(200); await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...p }); await wait(150); await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...p }); await wait(1500); }
 await shot('6-world'); const after = await where(); say('walked', before, 'to', after); if (after === before) fail('the hero did not walk');
 say('pictures a second:', await get(`new Promise((r) => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; f(); })`));
-await get(`desktop.menu()`); await until(`document.querySelector('#online') && !document.querySelector('#online').disabled`, 30, 'back at the start screen');
+await get(`desktop.menu()`); await until(`document.querySelector('#online') && !document.querySelector('#online').disabled`, 30, 'back at the start screen'); if (await get(`document.documentElement.lang`) !== 'en') fail('the start screen forgot the language chosen in the game');
 get(`desktop.quit()`); for (let i = 0; i < 40 && !gone; i++) await wait(250); if (!gone) fail('the game did not quit'); say('quit, code', gone);
 const real = errors.filter((e) => !/favicon/.test(e)); say('errors:', real.slice(0, 5).join(' | ') || 'none'); console.log(real.length ? 'FAIL errors' : 'PASS'); end(real.length ? 1 : 0);

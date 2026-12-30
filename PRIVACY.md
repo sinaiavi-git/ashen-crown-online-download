@@ -25,7 +25,7 @@ Mute, block or report them: right-click a hero in town, or open the list of play
 ## Privacy
 
 **What we keep**  
-Your account name, a scrambled form of your password, your heroes with all they own, your guild, home, letters and block list, and a record of trades to find cheating. We never ask for your real name, email, payment or location.
+Your account name, a scrambled form of your password, your heroes with all they own, your guild, home, letters and block list, and a record of trades to find cheating. While you play, we record what your heroes gain and lose, so we can look into lost items and trades. It is deleted after 30 days, or at once when you delete your account. We never ask for your real name, email, payment or location.
 
 **Your internet address**  
 Used while you are connected, to run the game and limit abuse. If an account is closed for breaking the rules, a scrambled form is kept for a week.
@@ -37,7 +37,7 @@ What you write stays in memory for up to 15 minutes. If somebody reports you, th
 Your hero's name, level, class and gear, where it is, whether you are online, your home, and what you write.
 
 **Where it is**  
-On the computer that runs the world. The connection passes through Tailscale, a network service. We sell nothing and show no advertising.
+On the computer that runs the world. The connection passes through Tailscale, a network service. On a phone, the game page comes from Cloudflare, a hosting service, which sees your internet address. We sell nothing and show no advertising.
 
 **How long**  
 Until you delete your account: choose Delete account on the screen with your heroes. Safety copies are gone after about two weeks. Letters you sent and gear you made for others keep your hero's name.

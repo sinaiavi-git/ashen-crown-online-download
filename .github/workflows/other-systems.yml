@@ -33,10 +33,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
+      - run: cd build && npm ci --no-audit --no-fund
       - if: inputs.built == ''
         run: |
           command -v 7zz || command -v 7z || brew install sevenzip
-          (cd build && npm ci --no-audit --no-fund)
           gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
           node build/build.mjs Ashen-Crown-Online-Setup.exe
           mkdir mac && mv dist/Ashen-Crown-Online-Mac.dmg dist/Ashen-Crown-Online-Mac.zip dist/Ashen-Crown-Online-Mac.zip.blockmap dist/latest-mac.yml mac/
@@ -50,7 +50,7 @@ jobs:
         run: |
           mkdir -p app work/game/tools && ditto -x -k mac/Ashen-Crown-Online-Mac.zip app && cp build/app-test.mjs work/game/tools/
           APP="$PWD/app/Ashen Crown Online.app"; codesign --verify --deep --strict --all-architectures "$APP"; lipo -archs "$APP/Contents/MacOS/Ashen Crown Online"
-          play() { echo "== $1"; ARGS="$1" LIMIT=600 node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots; }
+          play() { echo "== $1"; ARGS="$1" LIMIT=600 VERSION="${TAG#v}" node work/game/tools/app-test.mjs "$APP/Contents/MacOS/Ashen Crown Online" shots; }
           if [ -z "$INTEL" ]; then play ""; else # GitHub's Intel Macs have no graphics card: software graphics, in the ways that can work there
             S="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"; play "$S --disable-gpu-sandbox" || play "$S --no-sandbox --in-process-gpu" || play "--use-gl=angle --use-angle=swiftshader-webgl --enable-unsafe-swiftshader --ignore-gpu-blocklist --no-sandbox"
           fi

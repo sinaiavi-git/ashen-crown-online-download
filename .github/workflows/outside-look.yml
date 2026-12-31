@@ -1,0 +1,25 @@
+# Plays a released Windows version from outside: another network, no graphics card. Started by hand; It stops at the sign-in and makes nothing in the world.
+name: Look from outside
+run-name: Look from outside ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Release, for example v0.21.4", required: true }
+      args: { description: "Switches for the game", default: "" }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ inputs.tag }}", ARGS: "${{ inputs.args }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: gh release download "$TAG" -p Ashen-Crown-Online-Setup.exe
+      - run: 7z x -y -osetup Ashen-Crown-Online-Setup.exe > /dev/null && 7z x -y -ogame 'setup/$PLUGINSDIR/app-64.7z' > /dev/null && ls game
+      - run: node build/outside-test.mjs "game/Ashen Crown Online.exe" shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pictures, path: shots, retention-days: 3 }
